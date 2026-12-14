@@ -1,0 +1,18 @@
+node_modules/
+dist/
+*.log
+.DS_Store
+server/data/
+
+# 个人健康数据导出（含真实姓名/电话/病历，切勿提交）
+张虎军-*.json
+
+# IDE 工作区配置与调试附件（不影响项目运行）
+.trae/
+.trae-html-share-packages/
+
+# 本地调试页
+web-test.html
+
+# 个人健康计划导出 PDF（含个体化风险结论与目标，不入库）
+康迹 · 个人健康管家 — kangji.pdf

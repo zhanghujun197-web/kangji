@@ -1,0 +1,30 @@
+<!doctype html>
+<!--
+  应用外壳：Vite 产出多文件产物，首屏只加载应用代码，OCR/PDF/图表等重库按需加载。
+  viewport-fit=cover 适配全面屏安全区；theme-color 让手机浏览器地址栏跟随品牌色。
+  #root 是 React 的挂载点（见 src/main.tsx）。
+-->
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#0f766e" />
+    <!-- PWA：添加到主屏幕后以独立窗口全屏运行（无地址栏、无浏览器工具条） -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="康迹" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <meta name="description" content="康迹 · 个人健康管家：体检报告评分、健康档案、趋势预测、风险评估与干预计划" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f766e'/%3E%3Cpath d='M6 17h4l2.5-6 4 12 3-8 2 2h4.5' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"
+    />
+    <title>康迹 · 个人健康管家</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
