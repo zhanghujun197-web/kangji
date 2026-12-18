@@ -78,7 +78,19 @@ export interface ExamReport {
   id: string;
   date: string;
   institution: string;
-  type: '体检' | '化验' | '影像' | '内镜' | '其他';
+  /** 报告类型：身高体重、血压测量、心电图只有测量值；MRI / CT / 胸片（DR）为影像检查的具体类型 */
+  type:
+    | '体检'
+    | '化验'
+    | '身高体重'
+    | '血压测量'
+    | '心电图'
+    | '影像'
+    | 'MRI'
+    | 'CT'
+    | '胸片（DR）'
+    | '内镜'
+    | '其他';
   /** 化验报告的二级类别，例如「肿瘤标志物」「血常规」 */
   category?: string;
   items: ExamItem[];

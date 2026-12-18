@@ -336,14 +336,14 @@ export default function ProfilePage({
           </div>
         </div>
         <div className="card-body" style={{ paddingTop: 2 }}>
-          <div className="avatar-picker" style={{ marginBottom: 16 }}>
+          <div className="avatar-picker" style={{ marginBottom: 10 }}>
             <img
               className="user-avatar"
               src={profileAvatarSrc(draft, 112)}
               alt="当前头像"
-              width={56}
-              height={56}
-              style={{ width: 56, height: 56 }}
+              width={44}
+              height={44}
+              style={{ width: 44, height: 44 }}
             />
             <div className="avatar-choices">
               {AVATAR_PRESETS.map((p) => (
@@ -387,10 +387,10 @@ export default function ProfilePage({
               }}
             />
           </div>
-          <div className="hint" style={{ marginBottom: 6 }}>
+          <div className="tiny muted" style={{ marginBottom: 10 }}>
             头像会压缩到 192px 后保存在本机；登录账号时随档案一起端到端加密同步。不上传原图。
           </div>
-          <div className="form-grid">
+          <div className="form-grid cols-3">
             <Field label="姓名" required htmlFor="basic-name">
               <input
                 id="basic-name"

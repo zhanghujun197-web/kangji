@@ -2,7 +2,7 @@
  * 饮食记录页：三餐拍照 + 口述/手动选食物的营养记录。
  * 1. 录入：拍照（大于 2MB 自动压缩，存 IndexedDB）→ 口述录音（voice.ts，AI 识别
  *    后自动预填）→ 从食物库（foods.ts，150+ 常见中餐）按分类/搜索选食物 → 调整份数（步进 0.25）
- * 2. 汇总：今日三餐热量柱、三大营养素占比（蛋白/碳水/脂肪按 4/4/9 kcal/g），
+ * 2. 汇总：今日三餐热量柱、三餐能量占比饼图、三大营养素占比（蛋白/碳水/脂肪按 4/4/9 kcal/g），
  *    对照干预计划的热量目标给出改善建议
  * 3. 趋势与历史：近 7 日热量曲线、近 14 天记录按日期分组
  */
@@ -22,6 +22,7 @@ import {
   type FoodItem,
 } from '../data/foods';
 import {
+  MEAL_DISTRIBUTION_RANGES,
   MEAL_LABELS,
   dayTotals,
   estimateCalorieTarget,
@@ -34,7 +35,7 @@ import {
 } from '../lib/meals';
 import { Badge, Button, Card, CardHead, EmptyState, Field, Note, Progress, ProgressRow, Tabs } from '../components/ui';
 import { Icon } from '../components/Icons';
-import { MiniLine } from '../components/Charts';
+import { MealDistributionPie, MealMacroChart, MiniLine } from '../components/Charts';
 import { mergeVoiceEntries, parseMealText, pickRecorderMime, itemsToFoods, transcribeAudio, voiceLimitSeconds } from '../lib/voice';
 
 interface Props {
@@ -166,6 +167,9 @@ function SelectedFoodRow({
   const totalCals = Math.round(entry.calories * entry.amount);
   const isAiEstimated = entry.foodKey.startsWith('ai:');
   const def = foodByKey(entry.foodKey);
+  // 每份标准重量来自食物库；实际摄入克数 = 每份 × 份数。AI 估算条目无食物库分量，不展示重量
+  const stdGrams = def?.grams;
+  const actualGrams = def ? Math.round(def.grams * entry.amount) : null;
   return (
     <div className="food-selected-row">
       <span className="food-photo food-photo-sm" aria-hidden="true">
@@ -175,10 +179,17 @@ function SelectedFoodRow({
         <div className="food-selected-name">
           {entry.name}
           {isAiEstimated && <span className="ai-est-chip">AI 估算</span>}
+          {stdGrams != null && (
+            <span className="food-weight-text" title={def?.portion}>每份 {stdGrams}g</span>
+          )}
         </div>
         <div className="food-selected-nutrient">
-          合计 {totalCals} kcal · 蛋白 {(entry.protein * entry.amount).toFixed(1)}g · 脂肪 {(entry.fat * entry.amount).toFixed(1)}g · 碳水 {(entry.carbs * entry.amount).toFixed(1)}g
+          {actualGrams != null && <>{actualGrams}g · </>}
+          蛋白 {(entry.protein * entry.amount).toFixed(1)}g · 脂肪 {(entry.fat * entry.amount).toFixed(1)}g · 碳水 {(entry.carbs * entry.amount).toFixed(1)}g
         </div>
+      </div>
+      <div className="food-row-kcal" title={`每份 ${entry.calories} kcal × ${entry.amount} 份 = ${totalCals} kcal`}>
+        <b>{totalCals}</b><span> kcal</span>
       </div>
       <div className="food-selected-amount">
         <Button variant="ghost" size="sm" onClick={() => onChangeAmount(Math.max(0.25, +(entry.amount - 0.25).toFixed(2)))}>
@@ -209,6 +220,8 @@ export default function DietPage({
 }: Props) {
   const today = todayStr();
   const [mealTab, setMealTab] = useState<MealKind>('breakfast');
+  // 三餐宏量营养素占比的图表形式：柱状图对比更直观，默认用柱状图
+  const [macroForm, setMacroForm] = useState<'bar' | 'pie'>('bar');
   const [foodCategory, setFoodCategory] = useState<FoodCategory>('主食');
   const [searchText, setSearchText] = useState('');
   const [selectedFoods, setSelectedFoods] = useState<FoodEntry[]>([]);
@@ -247,8 +260,19 @@ export default function DietPage({
 
   // 当天总汇总
   const todayTotals = useMemo(() => dayTotals(meals, today), [meals, today]);
+  // 已记录餐数（kcal>0）：三餐能量占比是否可评估的前提
+  const mealsRecorded = [todayTotals.breakfast, todayTotals.lunch, todayTotals.dinner].filter(
+    (t) => t.calories > 0,
+  ).length;
+  // 参考区间说明文字，随 MEAL_DISTRIBUTION_RANGES 常量自动同步
+  const mealRangeText = (['breakfast', 'lunch', 'dinner'] as MealKind[])
+    .map((k) => `${MEAL_LABELS[k]} ${MEAL_DISTRIBUTION_RANGES[k].low}–${MEAL_DISTRIBUTION_RANGES[k].high}%`)
+    .join(' · ');
   const todayPct = useMemo(() => macroPct(todayTotals), [todayTotals]);
   const todayMacroStatus = useMemo(() => macroStatus(todayPct), [todayPct]);
+  // 宏量占比状态 → 中文结论，直接显示在 chip 上，避免只靠颜色判断
+  const macroStatusLabel: Record<string, string> = { good: '达标', low: '偏低', high: '偏高' };
+  const macroRangeText: Record<string, string> = { protein: '15–25%', fat: '20–30%', carbs: '45–65%' };
   const recent = useMemo(() => recentDailyTotals(meals, 7), [meals]);
 
   // 热量目标（从 profile 估算，或用 plan 里的）
@@ -500,8 +524,31 @@ export default function DietPage({
           </Badge>
         </div>
         <div className="card-body" style={{ paddingTop: 4 }}>
-          {/* 三餐热量柱 */}
-          <div className="meal-bars">
+          {/* 三餐卡片：热量柱 + 该餐宏量营养素占比（柱状图/饼图可切换） */}
+          <div className="row-between" style={{ marginBottom: 8, flexWrap: 'wrap', rowGap: 6 }}>
+            <span className="tiny muted">三餐热量与宏量营养素占比（按 4/4/9 kcal/g 折算，每餐合计 100%）</span>
+            <div className="pill-tabs">
+              {([
+                { key: 'bar', label: '柱状图' },
+                { key: 'pie', label: '饼图' },
+              ] as const).map((f) => (
+                <button
+                  key={f.key}
+                  type="button"
+                  className={`pill-tab${macroForm === f.key ? ' active' : ''}`}
+                  title={
+                    f.key === 'bar'
+                      ? '柱状图：同一营养素在三餐之间的高低对比更直观'
+                      : '饼图：更直观看出单餐内碳水/蛋白/脂肪的热量构成'
+                  }
+                  onClick={() => setMacroForm(f.key)}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="meal-cards">
             {MEAL_TABS.map((mt) => {
               const t = todayByMeal[mt.key];
               const pctBar = Math.round((t.calories / maxMealCal) * 100);
@@ -510,17 +557,27 @@ export default function DietPage({
                 <button
                   key={mt.key}
                   type="button"
-                  className={`meal-bar${isCurrent ? ' current' : ''}`}
+                  className={`meal-bar meal-card${isCurrent ? ' current' : ''}`}
+                  title={`点击切换到记录${mt.label}`}
                   onClick={() => setMealTab(mt.key)}
                 >
-                  <div className="meal-bar-label">
-                    <Icon name={MEAL_ICON[mt.key]} size={14} />
-                    {mt.label}
+                  <div className="meal-card-head">
+                    <span className="meal-bar-label">
+                      <Icon name={MEAL_ICON[mt.key]} size={14} />
+                      {mt.label}
+                    </span>
+                    <span className="meal-card-cal">{t.calories > 0 ? `${t.calories} kcal` : '未记录'}</span>
                   </div>
                   <div className="meal-bar-track">
                     <div className="meal-bar-fill" style={{ height: `${pctBar}%` }} />
                   </div>
-                  <div className="meal-bar-cal">{t.calories} kcal</div>
+                  {t.calories > 0 ? (
+                    <MealMacroChart kind={mt.key} totals={t} theme={theme} form={macroForm} />
+                  ) : (
+                    <div className="meal-macro-empty tiny muted" style={{ height: macroForm === 'pie' ? 196 : 150 }}>
+                      未记录该餐
+                    </div>
+                  )}
                   <div className="meal-bar-macros tiny muted">
                     蛋白 {t.protein}g · 脂肪 {t.fat}g · 碳水 {t.carbs}g
                   </div>
@@ -528,6 +585,22 @@ export default function DietPage({
               );
             })}
           </div>
+
+          {/* 三餐能量占比饼图：绿=达标 / 红=不足 / 橙=过量 / 灰=不评估 */}
+          {todayTotals.calories > 0 && (
+            <div style={{ marginTop: 16 }}>
+              <div className="row-between" style={{ marginBottom: 4, flexWrap: 'wrap', rowGap: 2 }}>
+                <span className="tiny muted">三餐能量占比（依据《中国居民膳食指南》）</span>
+                <span className="tiny muted">{mealRangeText} · 绿 达标 / 红 不足 / 橙 过量</span>
+              </div>
+              <MealDistributionPie meals={todayTotals} theme={theme} />
+              {mealsRecorded < 2 && (
+                <Note tone="info" icon="info">
+                  只记录了 {mealsRecorded} 餐，至少记录两餐后占比才有评估意义（灰色扇区表示暂不评估）。
+                </Note>
+              )}
+            </div>
+          )}
 
           {/* 宏量占比 + 进度条 */}
           {todayTotals.calories > 0 && (
@@ -542,9 +615,15 @@ export default function DietPage({
                 <div className="macro-pct-fill carbs" style={{ width: `${todayPct.carbs}%` }} title={`碳水 ${todayPct.carbs}%`} />
               </div>
               <div className="row" style={{ gap: 12, marginTop: 6, fontSize: 12 }}>
-                <span className={`macro-chip ${todayMacroStatus.protein}`}>蛋白 {todayPct.protein}%</span>
-                <span className={`macro-chip ${todayMacroStatus.fat}`}>脂肪 {todayPct.fat}%</span>
-                <span className={`macro-chip ${todayMacroStatus.carbs}`}>碳水 {todayPct.carbs}%</span>
+                <span className={`macro-chip ${todayMacroStatus.protein}`} title={`健康区间 ${macroRangeText.protein}`}>
+                  蛋白 {todayPct.protein}% {macroStatusLabel[todayMacroStatus.protein] ?? ''}
+                </span>
+                <span className={`macro-chip ${todayMacroStatus.fat}`} title={`健康区间 ${macroRangeText.fat}`}>
+                  脂肪 {todayPct.fat}% {macroStatusLabel[todayMacroStatus.fat] ?? ''}
+                </span>
+                <span className={`macro-chip ${todayMacroStatus.carbs}`} title={`健康区间 ${macroRangeText.carbs}`}>
+                  碳水 {todayPct.carbs}% {macroStatusLabel[todayMacroStatus.carbs] ?? ''}
+                </span>
               </div>
             </div>
           )}
@@ -697,6 +776,11 @@ export default function DietPage({
                   onRemove={() => setSelectedFoods((cur) => cur.filter((_, idx) => idx !== i))}
                 />
               ))}
+              <div className="food-selected-total">
+                <span>总热量</span>
+                <b>{draftTotals.calories}</b>
+                <span>kcal</span>
+              </div>
             </div>
           </div>
         )}

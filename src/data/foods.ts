@@ -3,7 +3,7 @@
  * 每条食物给出"标准分量"（如 米饭 = 一碗 150g）及该分量下的热量/蛋白/脂肪/碳水。
  */
 
-export type FoodCategory = '主食' | '面食' | '肉类' | '鱼虾' | '蛋奶' | '豆制品' | '蔬菜' | '菌菇' | '水果' | '坚果' | '汤羹' | '饮品' | '零食' | '调料';
+export type FoodCategory = '主食' | '面食' | '肉类' | '家常菜' | '鱼虾' | '蛋奶' | '豆制品' | '蔬菜' | '菌菇' | '水果' | '坚果' | '汤羹' | '饮品' | '零食' | '调料';
 
 export interface FoodItem {
   key: string;
@@ -62,6 +62,26 @@ export const FOODS: FoodItem[] = [
   { key: 'lamb', name: '羊肉', portion: '1 份（100g）', grams: 100, calories: 203, protein: 19.0, fat: 14.1, carbs: 0, category: '肉类' },
   { key: 'bacon', name: '培根', portion: '2 片（约 60g）', grams: 60, calories: 270, protein: 15.0, fat: 21.0, carbs: 3.6, category: '肉类' },
   { key: 'sausage', name: '火腿肠', portion: '1 根（约 50g）', grams: 50, calories: 106, protein: 6.0, fat: 7.0, carbs: 2.5, category: '肉类' },
+  { key: 'cured_pork', name: '腊肉', portion: '1 份（50g）', grams: 50, calories: 249, protein: 5.8, fat: 24.4, carbs: 1.5, category: '肉类', hint: '腌制肉，钠和脂肪含量高，建议每次不超过 50g 并少放盐' },
+
+  // ===== 家常菜 =====
+  // 混合菜按「一盘约 300g」统一分量，数值为家常做法（含烹调用油约 15–25g）的估算值
+  { key: 'mapo_tofu', name: '麻婆豆腐', portion: '1 份（300g）', grams: 300, calories: 460, protein: 23.0, fat: 36.0, carbs: 12.0, category: '家常菜', hint: '含豆瓣酱，钠偏高；豆腐 200g + 肉末 30g + 油约 20g 估算' },
+  { key: 'kungpao_chicken', name: '宫保鸡丁', portion: '1 份（300g）', grams: 300, calories: 600, protein: 38.0, fat: 40.0, carbs: 24.0, category: '家常菜', hint: '花生与糖贡献较多热量，减重期建议少油少糖版' },
+  { key: 'twice_cooked_pork', name: '回锅肉', portion: '1 份（300g）', grams: 300, calories: 750, protein: 22.0, fat: 68.0, carbs: 12.0, category: '家常菜', hint: '五花肉为主，脂肪占比高；可用瘦肉替代并撇去多余油脂' },
+  { key: 'salt_fried_pork', name: '盐煎肉', portion: '1 份（300g）', grams: 300, calories: 550, protein: 20.0, fat: 46.0, carbs: 9.0, category: '家常菜' },
+  { key: 'pepper_pork_shreds', name: '青椒肉丝', portion: '1 份（300g）', grams: 300, calories: 310, protein: 22.0, fat: 21.0, carbs: 10.0, category: '家常菜' },
+  { key: 'garlic_sprout_pork', name: '蒜苔肉丝', portion: '1 份（300g）', grams: 300, calories: 370, protein: 21.0, fat: 20.0, carbs: 32.0, category: '家常菜' },
+  { key: 'cauliflower_pork', name: '花菜肉片', portion: '1 份（300g）', grams: 300, calories: 290, protein: 19.0, fat: 19.0, carbs: 13.0, category: '家常菜' },
+  { key: 'sweet_sour_cabbage', name: '糖醋莲白', portion: '1 份（300g）', grams: 300, calories: 230, protein: 3.0, fat: 15.0, carbs: 20.0, category: '家常菜', hint: '糖醋汁含糖，控糖人群建议减糖' },
+  { key: 'tomato_egg_stir', name: '西红柿炒鸡蛋', portion: '1 份（300g）', grams: 300, calories: 370, protein: 15.0, fat: 29.0, carbs: 14.0, category: '家常菜', hint: '约用 2 个鸡蛋 + 1 个西红柿 + 20g 油' },
+  { key: 'eggplant_pork', name: '茄子炒肉', portion: '1 份（300g）', grams: 300, calories: 400, protein: 18.0, fat: 32.0, carbs: 16.0, category: '家常菜', hint: '茄子吸油明显，可先蒸后炒减少用油' },
+  { key: 'carrot_beef', name: '胡萝卜牛肉', portion: '1 份（300g）', grams: 300, calories: 320, protein: 22.0, fat: 19.0, carbs: 16.0, category: '家常菜' },
+  { key: 'celery_pork_shreds', name: '芹菜肉丝', portion: '1 份（300g）', grams: 300, calories: 280, protein: 18.0, fat: 19.0, carbs: 9.0, category: '家常菜' },
+  { key: 'yellow_chive_pork', name: '韭黄肉丝', portion: '1 份（300g）', grams: 300, calories: 290, protein: 19.0, fat: 20.0, carbs: 9.0, category: '家常菜', hint: '韭黄易出水，大火快炒；热量主要来自肉丝与烹调用油' },
+  { key: 'taro_pork_ribs', name: '芋儿烧排骨', portion: '1 份（300g）', grams: 300, calories: 550, protein: 21.0, fat: 37.0, carbs: 34.0, category: '家常菜', hint: '排骨按可食部约 100g 估算，脂肪偏高可先焯水去油；芋头淀粉多，可替代部分主食' },
+  { key: 'shredded_potato', name: '土豆丝', portion: '1 份（300g）', grams: 300, calories: 330, protein: 6.0, fat: 15.0, carbs: 45.0, category: '家常菜', hint: '土豆淀粉含量高，接近主食而非蔬菜；醋溜少油版热量更低' },
+  { key: 'cured_pork_garlic_sprout', name: '腊肉蒜苔', portion: '1 份（腊肉100g + 蒜苔200g，共300g）', grams: 300, calories: 620, protein: 16.0, fat: 49.0, carbs: 34.0, category: '家常菜', hint: '腊肉含盐高，炒时不必额外加盐；若额外放油每 5g 油加约 45 kcal' },
 
   // ===== 鱼虾 =====
   { key: 'carp', name: '鲤鱼', portion: '1 份（100g）', grams: 100, calories: 109, protein: 17.6, fat: 4.1, carbs: 0, category: '鱼虾' },
@@ -124,6 +144,7 @@ export const FOODS: FoodItem[] = [
   { key: 'mustard_root', name: '大头菜', portion: '1 份（200g，烹饪后）', grams: 200, calories: 60, protein: 2.8, fat: 0.5, carbs: 10.0, category: '蔬菜' },
   { key: 'baby_mustard', name: '儿菜', portion: '1 份（200g，烹饪后）', grams: 200, calories: 35, protein: 2.8, fat: 0.4, carbs: 5.0, category: '蔬菜' },
   { key: 'pea_shoot', name: '豌豆尖', portion: '1 份（200g，烹饪后）', grams: 200, calories: 55, protein: 4.4, fat: 0.8, carbs: 8.0, category: '蔬菜' },
+  { key: 'garlic_sprout', name: '蒜苔', portion: '1 份（100g）', grams: 100, calories: 61, protein: 2.4, fat: 0.2, carbs: 15.4, category: '蔬菜' },
 
   // ===== 菌菇 =====
   { key: 'mushroom', name: '鲜香菇', portion: '1 份（200g）', grams: 200, calories: 54, protein: 5.0, fat: 0.6, carbs: 9.0, category: '菌菇' },
@@ -215,7 +236,7 @@ export function foodsByCategory(): Record<FoodCategory, FoodItem[]> {
 }
 
 export const CATEGORY_ORDER: FoodCategory[] = [
-  '主食', '面食', '肉类', '鱼虾', '蛋奶', '豆制品', '蔬菜', '菌菇', '水果', '坚果', '汤羹', '饮品', '零食', '调料',
+  '主食', '面食', '肉类', '家常菜', '鱼虾', '蛋奶', '豆制品', '蔬菜', '菌菇', '水果', '坚果', '汤羹', '饮品', '零食', '调料',
 ];
 
 /** 每个分类的 emoji，用于分类标签与食物兜底图标 */
@@ -223,6 +244,7 @@ export const CATEGORY_EMOJI: Record<FoodCategory, string> = {
   主食: '🍚',
   面食: '🍜',
   肉类: '🍖',
+  家常菜: '🥘',
   鱼虾: '🐟',
   蛋奶: '🥚',
   豆制品: '🫘',
@@ -277,6 +299,24 @@ export const FOOD_EMOJI: Record<string, string> = {
   lamb: '🥩',
   bacon: '🥓',
   sausage: '🌭',
+  cured_pork: '🍖',
+  // 家常菜
+  mapo_tofu: '🥘',
+  kungpao_chicken: '🍗',
+  twice_cooked_pork: '🥘',
+  salt_fried_pork: '🥩',
+  pepper_pork_shreds: '🫑',
+  garlic_sprout_pork: '🌿',
+  cauliflower_pork: '🥦',
+  sweet_sour_cabbage: '🥬',
+  tomato_egg_stir: '🍅',
+  eggplant_pork: '🍆',
+  carrot_beef: '🥕',
+  celery_pork_shreds: '🥬',
+  yellow_chive_pork: '🌿',
+  taro_pork_ribs: '🍖',
+  shredded_potato: '🥔',
+  cured_pork_garlic_sprout: '🥘',
   // 鱼虾
   carp: '🐟',
   catfish: '🐟',
@@ -335,6 +375,7 @@ export const FOOD_EMOJI: Record<string, string> = {
   mustard_root: '🥬',
   baby_mustard: '🥬',
   pea_shoot: '🌱',
+  garlic_sprout: '🌿',
   // 菌菇
   mushroom: '🍄',
   shiitake_dry: '🍄',

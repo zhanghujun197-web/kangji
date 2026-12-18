@@ -9,7 +9,6 @@ import type { Tab } from '../nav';
 import { computeRisk, riskDomainScores, screeningPlan, type ScreeningItem } from '../lib/risk';
 import { riskReportDocument } from '../lib/riskReport';
 import { Badge, Button, Card, CardHead, EmptyState, Modal, Note, Progress, RISK_LABEL, RISK_TONE, RiskBadge } from '../components/ui';
-import { DomainBars } from '../components/Charts';
 import { Icon } from '../components/Icons';
 import { ageText, todayCN } from '../lib/format';
 
@@ -91,7 +90,10 @@ function FindingRow({ finding, open, onToggle }: { finding: RiskFinding; open: b
                 ))}
               </div>
             )}
-            <div className="tiny muted" style={{ fontWeight: 650, color: 'var(--ink-2)', marginBottom: 7 }}>
+            <div className="advice-head">
+              <span className="advice-arrow" aria-hidden="true">
+                ↳
+              </span>
               建议怎么做
             </div>
             <ul className="advice-list">
@@ -130,18 +132,18 @@ export default function RiskPage({ profile, reports, risk, go }: Props) {
     return c;
   }, [risk.findings]);
 
-  const domains = useMemo(
-    () =>
-      riskDomainScores(risk.findings).map((d) => ({
-        label: `${d.domain}（${d.count} 项）`,
-        value: d.score,
-        tone: (d.level === 'high' ? 'bad' : d.level === 'medium' ? 'warn' : 'good') as 'good' | 'warn' | 'bad',
-      })),
-    [risk.findings],
-  );
-
   const screening = useMemo(() => screeningPlan(profile, risk), [profile, risk]);
   const visible = level === 'all' ? risk.findings : risk.findings.filter((f) => f.level === level);
+
+  const groups = useMemo(
+    () =>
+      riskDomainScores(visible).map((d) => ({
+        ...d,
+        tone: (d.level === 'high' ? 'bad' : d.level === 'medium' ? 'warn' : 'good') as 'good' | 'warn' | 'bad',
+        items: visible.filter((f) => f.domain === d.domain),
+      })),
+    [visible],
+  );
 
   const toggle = (id: string) => {
     setExpanded((prev) => {
@@ -253,25 +255,97 @@ export default function RiskPage({ profile, reports, risk, go }: Props) {
         </div>
       </Card>
 
-      <div className="grid-2-equal">
-        <Card>
-          <CardHead title="风险分布" sub="按领域汇总风险因素的严重程度" icon="activity" />
-          <div className="card-body" style={{ paddingTop: 6 }}>
-            {domains.length ? (
-              <>
-                <DomainBars items={domains} />
-                <div className="hint" style={{ marginTop: 12, lineHeight: 1.6 }}>
-                  条形长度为该领域的风险负荷（由风险等级与数量计算），不是患病概率；颜色对应该领域的最高风险等级：红色为高风险、橙色为中风险、绿色为低风险。
-                </div>
-              </>
+      <Card>
+        <CardHead
+          title="风险关联图谱"
+          sub="领域 → 风险因素 → 预防建议"
+          icon="activity"
+          actions={
+            risk.findings.length ? (
+              <Button variant="ghost" size="sm" onClick={toggleAll}>
+                {allOpen ? '全部收起' : '全部展开'}
+              </Button>
+            ) : undefined
+          }
+        />
+        <div className="card-body" style={{ paddingTop: 6 }}>
+          {risk.findings.length > 0 && (
+            <div className="pill-tabs" style={{ marginBottom: 12 }}>
+              {(
+                [
+                  { key: 'all', label: `全部 ${risk.findings.length}` },
+                  { key: 'high', label: `高风险 ${counts.high}` },
+                  { key: 'medium', label: `中风险 ${counts.medium}` },
+                  { key: 'low', label: `低风险 ${counts.low}` },
+                ] as const
+              ).map((t) => (
+                <button
+                  key={t.key}
+                  type="button"
+                  className={`pill-tab${level === t.key ? ' active' : ''}`}
+                  onClick={() => setLevel(t.key)}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          )}
+          {risk.findings.length ? (
+            groups.length ? (
+              <div className="risk-map">
+                {groups.map((g) => (
+                  <div className="risk-group" key={g.domain}>
+                    <div className="risk-domain">
+                      <div className="risk-domain-name">{g.domain}</div>
+                      <div className="risk-domain-meta">
+                        {g.count} 项风险 · 负荷 {g.score}
+                      </div>
+                      <div className="risk-domain-bar">
+                        <i className={g.tone} style={{ width: `${Math.max(6, g.score)}%` }} />
+                      </div>
+                    </div>
+                    <div className="risk-branch">
+                      {g.items.map((f) => (
+                        <div className="risk-branch-row" key={f.id}>
+                          <FindingRow
+                            finding={f}
+                            open={expanded.has(f.id)}
+                            onToggle={() => toggle(f.id)}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
             ) : (
               <div className="card-sub" style={{ marginTop: 0 }}>
-                暂无风险因素需要展示。保持定期体检，并持续记录健康数据。
+                当前筛选条件下没有风险因素。
               </div>
-            )}
+            )
+          ) : (
+            <EmptyState
+              icon="shield"
+              title="暂未识别到明确风险因素"
+              desc={
+                fresh === 0 && risk.coverage < 60
+                  ? '评估数据较少，建议先补充体检报告与健康问卷，再查看更完整的风险评估。'
+                  : '当前体检指标与问卷结果未见明显异常。建议保持每年一次体检，并持续记录生活方式变化。'
+              }
+              action={
+                <Button variant="soft" icon="upload" onClick={() => go('reports')}>
+                  补充体检数据
+                </Button>
+              }
+            />
+          )}
+          <div className="hint" style={{ marginTop: 12, lineHeight: 1.6 }}>
+            箭头表示层层对应关系：左侧领域节点汇总该领域的风险负荷，向右连接到具体风险因素；展开因素后可看到针对它的预防建议与复查安排。
           </div>
-        </Card>
+        </div>
+      </Card>
 
+      <div className="grid-2-equal">
         <Card>
           <CardHead
             title="保护因素"
@@ -310,70 +384,6 @@ export default function RiskPage({ profile, reports, risk, go }: Props) {
           </div>
         </Card>
       </div>
-
-      <Card>
-        <CardHead
-          title="风险因素与预防建议"
-          sub={`共 ${risk.findings.length} 项 · 点击展开查看依据、建议与复查安排`}
-          icon="alert"
-          actions={
-            risk.findings.length ? (
-              <Button variant="ghost" size="sm" onClick={toggleAll}>
-                {allOpen ? '全部收起' : '全部展开'}
-              </Button>
-            ) : undefined
-          }
-        />
-        <div className="card-body" style={{ paddingTop: 6 }}>
-          {risk.findings.length ? (
-            <>
-              <div className="pill-tabs" style={{ marginBottom: 12 }}>
-                {(
-                  [
-                    { key: 'all', label: `全部 ${risk.findings.length}` },
-                    { key: 'high', label: `高风险 ${counts.high}` },
-                    { key: 'medium', label: `中风险 ${counts.medium}` },
-                    { key: 'low', label: `低风险 ${counts.low}` },
-                  ] as const
-                ).map((t) => (
-                  <button
-                    key={t.key}
-                    type="button"
-                    className={`pill-tab${level === t.key ? ' active' : ''}`}
-                    onClick={() => setLevel(t.key)}
-                  >
-                    {t.label}
-                  </button>
-                ))}
-              </div>
-              {visible.length ? (
-                visible.map((f) => (
-                  <FindingRow key={f.id} finding={f} open={expanded.has(f.id)} onToggle={() => toggle(f.id)} />
-                ))
-              ) : (
-                <div className="card-sub" style={{ marginTop: 0 }}>
-                  当前筛选条件下没有风险因素。
-                </div>
-              )}
-            </>
-          ) : (
-            <EmptyState
-              icon="shield"
-              title="暂未识别到明确风险因素"
-              desc={
-                fresh === 0 && risk.coverage < 60
-                  ? '评估数据较少，建议先补充体检报告与健康问卷，再查看更完整的风险评估。'
-                  : '当前体检指标与问卷结果未见明显异常。建议保持每年一次体检，并持续记录生活方式变化。'
-              }
-              action={
-                <Button variant="soft" icon="upload" onClick={() => go('reports')}>
-                  补充体检数据
-                </Button>
-              }
-            />
-          )}
-        </div>
-      </Card>
 
       <Card>
         <CardHead

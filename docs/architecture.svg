@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 545" width="100%" font-family="'Songti SC','PingFang SC',sans-serif">
+  <defs>
+    <marker id="arrGold" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M1 1L9 5L1 9Z" fill="#D4A84F"/>
+    </marker>
+    <marker id="arrGreen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M1 1L9 5L1 9Z" fill="#3E7A5E"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="900" height="545" fill="#F5F2EA"/>
+
+  <text x="450" y="50" text-anchor="middle" font-size="25" font-weight="bold" fill="#1F3D34" letter-spacing="1">康迹 · 本地优先 + 端到端加密同步</text>
+  <text x="450" y="78" text-anchor="middle" font-size="14" fill="#6B8177">明文数据永不离开设备，服务器只保存无法解密的密文</text>
+
+  <rect x="40" y="105" width="470" height="360" rx="14" fill="#FCFAF5" stroke="#1F3D34" stroke-width="2"/>
+  <text x="66" y="140" font-size="17" font-weight="bold" fill="#1F3D34">① 你的设备（电脑 / 手机）</text>
+
+  <rect x="64" y="158" width="422" height="120" rx="10" fill="#E8F0EA" stroke="#3E7A5E" stroke-width="1.2"/>
+  <text x="86" y="186" font-size="15" font-weight="bold" fill="#2E5549">明文健康数据</text>
+  <text x="86" y="212" font-size="13" fill="#1F3D34">体检报告 · 饮食记录 · 血压/体秤读数 · 干预计划</text>
+  <text x="86" y="236" font-size="12.5" fill="#3E7A5E">localStorage（结构化数据） + IndexedDB（图片 / PDF 附件）</text>
+  <text x="86" y="262" font-size="12" fill="#6B8177">默认只在本机，不启动后端也能完整使用</text>
+
+  <rect x="64" y="296" width="422" height="150" rx="10" fill="#F6EEDC" stroke="#D4A84F" stroke-width="1.2"/>
+  <text x="86" y="324" font-size="15" font-weight="bold" fill="#8A6A20">本机加密引擎（密钥不出设备）</text>
+  <text x="86" y="352" font-size="13" fill="#1F3D34">用户口令 → PBKDF2 派生密钥 → AES-GCM 加密</text>
+  <text x="86" y="378" font-size="12.5" fill="#6B8177">仅当您主动开启跨设备同步时才加密上传</text>
+  <text x="86" y="402" font-size="12.5" fill="#6B8177">服务器拿不到口令，也没有解密密钥</text>
+  <text x="86" y="428" font-size="12.5" fill="#6B8177">忘记口令无法找回，请自行保管</text>
+
+  <rect x="600" y="105" width="260" height="360" rx="14" fill="#FCFAF5" stroke="#1F3D34" stroke-width="2"/>
+  <text x="620" y="140" font-size="17" font-weight="bold" fill="#1F3D34">② 云端同步服务器</text>
+  <text x="620" y="162" font-size="12.5" fill="#6B8177">（你自己搭建，非第三方托管）</text>
+
+  <rect x="620" y="180" width="220" height="112" rx="10" fill="#EAE7DE" stroke="#9A958A" stroke-width="1.2"/>
+  <text x="638" y="208" font-size="15" font-weight="bold" fill="#1F3D34">密文快照</text>
+  <text x="638" y="234" font-size="12.5" fill="#4A4A45">只有加密后的数据块</text>
+  <text x="638" y="260" font-size="13" font-weight="bold" fill="#A83C32">看不到任何明文</text>
+  <text x="638" y="282" font-size="11.5" fill="#6B8177">连管理员也无法解密</text>
+
+  <text x="620" y="326" font-size="12.5" fill="#3E7A5E">✓ 不存口令明文</text>
+  <text x="620" y="352" font-size="12.5" fill="#3E7A5E">✓ 不存解密密钥</text>
+  <text x="620" y="378" font-size="12.5" fill="#3E7A5E">✓ 附件不同步，仅本机</text>
+  <text x="620" y="410" font-size="12.5" fill="#A83C32">✗ 服务器被攻破也拿不到健康数据</text>
+
+  <line x1="512" y1="228" x2="592" y2="228" stroke="#D4A84F" stroke-width="2.5" marker-end="url(#arrGold)"/>
+  <text x="552" y="218" text-anchor="middle" font-size="12" fill="#8A6A20">上传密文</text>
+  <line x1="592" y1="336" x2="512" y2="336" stroke="#3E7A5E" stroke-width="2.5" marker-end="url(#arrGreen)"/>
+  <text x="552" y="326" text-anchor="middle" font-size="12" fill="#3E7A5E">拉取+解密</text>
+
+  <rect x="40" y="486" width="820" height="44" rx="9" fill="#1F3D34"/>
+  <text x="450" y="514" text-anchor="middle" font-size="14" fill="#F5F2EA" letter-spacing="0.5">明文永不离开设备　·　服务器无法解密　·　忘记口令无法恢复</text>
+</svg>

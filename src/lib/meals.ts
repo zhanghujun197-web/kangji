@@ -131,6 +131,66 @@ export function macroStatus(pct: MacroPct): { protein: string; fat: string; carb
 }
 
 /**
+ * 最大余数法取整：保证各整数占比合计恒为 100%，
+ * 避免分项各自四舍五入后出现 99% / 101%。
+ */
+export function pct100(values: number[]): number[] {
+  const total = values.reduce((a, b) => a + b, 0);
+  if (total <= 0) return values.map(() => 0);
+  const floors = values.map((v) => Math.floor((v / total) * 100));
+  let rest = 100 - floors.reduce((a, b) => a + b, 0);
+  const byFrac = values
+    .map((v, i) => ({ i, frac: (v / total) * 100 - floors[i] }))
+    .sort((a, b) => b.frac - a.frac);
+  const out = [...floors];
+  for (const { i } of byFrac) {
+    if (rest <= 0) break;
+    out[i] += 1;
+    rest -= 1;
+  }
+  return out;
+}
+
+/**
+ * 单餐宏量营养素热量占比（蛋白/碳水 4kcal/g，脂肪 9kcal/g），
+ * 整数百分比且三项合计恒为 100%，供三餐营养图表使用。
+ */
+export function macroShare(totals: MealTotals): MacroPct {
+  const [carbs, protein, fat] = pct100([totals.carbs * 4, totals.protein * 4, totals.fat * 9]);
+  return { carbs, protein, fat };
+}
+
+/**
+ * 三餐能量分配健康参考区间（占全天总能量百分比）。
+ * 依据《中国居民膳食指南》三餐能量比建议（早:午:晚 ≈ 3:4:3），
+ * 取早餐 25–30%、午餐 30–40%、晚餐 30–35%。
+ */
+export const MEAL_DISTRIBUTION_RANGES: Record<MealKind, { low: number; high: number }> = {
+  breakfast: { low: 25, high: 30 },
+  lunch: { low: 30, high: 40 },
+  dinner: { low: 30, high: 35 },
+};
+
+export type MealDistributionStatus = 'good' | 'low' | 'high' | 'none';
+
+/**
+ * 各餐能量占比达标判定：good 达标 / low 不足 / high 过量 / none 未记录或不评估。
+ * evaluable=false（全天记录不足两餐）时一律返回 none，避免单餐 100% 被误判为过量。
+ */
+export function mealDistributionStatus(
+  pct: Record<MealKind, number>,
+  evaluable = true,
+): Record<MealKind, MealDistributionStatus> {
+  const check = (v: number, r: { low: number; high: number }): MealDistributionStatus =>
+    v === 0 ? 'none' : v < r.low ? 'low' : v > r.high ? 'high' : 'good';
+  const out = {} as Record<MealKind, MealDistributionStatus>;
+  for (const k of Object.keys(MEAL_DISTRIBUTION_RANGES) as MealKind[]) {
+    out[k] = evaluable ? check(pct[k], MEAL_DISTRIBUTION_RANGES[k]) : 'none';
+  }
+  return out;
+}
+
+/**
  * 最近 N 天的每日总热量序列，用于图表趋势
  */
 export function recentDailyTotals(meals: MealRecord[], days = 7): Array<{ date: string; calories: number }> {

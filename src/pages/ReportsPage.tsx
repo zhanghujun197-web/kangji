@@ -50,7 +50,7 @@ import {
   toStudyInfo,
   type StudyChange,
 } from '../lib/study';
-import type { AttachmentMeta, ExamItem, ExamReport, Gender, Profile, StudyInfo } from '../types';
+import type { AttachmentMeta, ExamItem, ExamReport, Gender, Profile, StudyInfo, StudyModality } from '../types';
 import type { Tab } from '../nav';
 import {
   Badge,
@@ -103,7 +103,26 @@ interface Draft {
   createdAt: string;
 }
 
-const REPORT_TYPES: ExamReport['type'][] = ['体检', '化验', '影像', '内镜', '其他'];
+const REPORT_TYPES: ExamReport['type'][] = [
+  '体检',
+  '化验',
+  '身高体重',
+  '血压测量',
+  '心电图',
+  '影像',
+  'MRI',
+  'CT',
+  '胸片（DR）',
+  '内镜',
+  '其他',
+];
+
+/** 影像类报告类型：只上传附件、没填检查所见的报告也要归到「影像内镜」分类 */
+const STUDY_TYPES: ExamReport['type'][] = ['影像', 'MRI', 'CT', '胸片（DR）', '内镜'];
+
+function inStudyGroup(report: ExamReport): boolean {
+  return isStudyReport(report) || STUDY_TYPES.includes(report.type);
+}
 
 /** 「拍照读数」支持的常规测量指标，确认弹窗里用于补录遗漏项 */
 const READING_CODES = ['sbp', 'dbp', 'hr', 'height', 'weight', 'bmi'];
@@ -436,7 +455,7 @@ export default function ReportsPage({ reports, profile, onSave, onDelete, notify
   const visible = useMemo(
     () =>
       sorted.filter((r) =>
-        filter === 'all' ? true : filter === 'study' ? isStudyReport(r) : !isStudyReport(r),
+        filter === 'all' ? true : filter === 'study' ? inStudyGroup(r) : !inStudyGroup(r),
       ),
     [sorted, filter],
   );
@@ -1239,7 +1258,11 @@ export default function ReportsPage({ reports, profile, onSave, onDelete, notify
       notify('请至少录入一项指标、填写检查结论，或上传报告附件');
       return;
     }
-    const effectiveType = study && !items.length ? reportStudyType(study) : editing.type;
+    // 影像/内镜报告没有数值指标时，用检查方式补全类型；用户明确选择的具体类型
+    // （CT、MRI、胸片（DR）、心电图等）优先保留，不被覆盖
+    const genericType =
+      editing.type === '体检' || editing.type === '影像' || editing.type === '内镜' || editing.type === '其他';
+    const effectiveType = study && !items.length && genericType ? reportStudyType(study) : editing.type;
     const category =
       effectiveType === '化验'
         ? editing.category || classifyLabCategory(items) || '其他'
@@ -1399,8 +1422,8 @@ export default function ReportsPage({ reports, profile, onSave, onDelete, notify
                   f.key === 'all'
                     ? sorted.length
                     : f.key === 'study'
-                      ? sorted.filter(isStudyReport).length
-                      : sorted.filter((r) => !isStudyReport(r)).length;
+                      ? sorted.filter(inStudyGroup).length
+                      : sorted.filter((r) => !inStudyGroup(r)).length;
                 return (
                   <button
                     key={f.key}
@@ -1637,6 +1660,42 @@ export default function ReportsPage({ reports, profile, onSave, onDelete, notify
                       patchDraft({
                         type,
                         category: editing.category || classifyLabCategory(items) || '其他',
+                      });
+                    } else if (type === '身高体重' || type === '血压测量') {
+                      // 测量类报告自动带出对应指标行，已有同项不会重复添加
+                      const codes = type === '身高体重' ? ['height', 'weight', 'bmi'] : ['sbp', 'dbp', 'hr'];
+                      setMode('manual');
+                      setEditing((d) => {
+                        if (!d) return d;
+                        const missing = codes.filter((code) => !d.items.some((i) => i.code === code));
+                        const base = {
+                          ...d,
+                          type,
+                          category: undefined,
+                          items: d.items.filter((i) => i.code || i.value !== ''),
+                        };
+                        if (!missing.length) return base;
+                        return {
+                          ...base,
+                          items: [
+                            ...base.items,
+                            ...missing.map((code) => makeDraftItem(INDICATOR_MAP[code], gender)),
+                          ],
+                        };
+                      });
+                    } else if (
+                      type === 'MRI' ||
+                      type === 'CT' ||
+                      type === '胸片（DR）' ||
+                      type === '内镜' ||
+                      type === '心电图'
+                    ) {
+                      // 选具体检查类型时同步「检查报告」里的检查方式，避免两处不一致
+                      const modality: StudyModality = type === '胸片（DR）' ? 'X线' : type;
+                      patchDraft({
+                        type,
+                        category: undefined,
+                        study: { ...(editing.study ?? blankStudy()), modality },
                       });
                     } else {
                       patchDraft({ type, category: undefined });

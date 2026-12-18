@@ -5,7 +5,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import * as echarts from 'echarts/core';
-import { BarChart, LineChart, RadarChart } from 'echarts/charts';
+import { BarChart, LineChart, PieChart, RadarChart } from 'echarts/charts';
 import {
   GridComponent,
   LegendComponent,
@@ -14,12 +14,23 @@ import {
   TooltipComponent,
 } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
-import type { DimensionScore, ThemeMode, TrendAnalysis } from '../types';
+import type { DimensionScore, MealKind, ThemeMode, TrendAnalysis } from '../types';
+import {
+  MEAL_DISTRIBUTION_RANGES,
+  MEAL_LABELS,
+  macroShare,
+  mealDistributionStatus,
+  pct100,
+  type MealDistributionStatus,
+  type MealTotals,
+} from '../lib/meals';
 import { chartPalette } from './Charts';
+import type { ChartPalette } from './Charts';
 
 echarts.use([
   LineChart,
   BarChart,
+  PieChart,
   RadarChart,
   GridComponent,
   TooltipComponent,
@@ -129,6 +140,282 @@ export function DimensionRadar({ dims, theme, height = 236 }: DimensionRadarProp
     ],
   };
   return <EChart option={option} height={height} label="健康维度雷达图" />;
+}
+
+/* ---------------- Meal distribution pie ---------------- */
+
+/** 把颜色按比例混向目标色（通常是 surface），得到同色系的深浅变体 */
+function mixColor(color: string, target: string, ratio: number): string {
+  const parse = (c: string): [number, number, number] => {
+    const h = c.replace('#', '');
+    const full = h.length === 3 ? h.split('').map((x) => x + x).join('') : h;
+    return [parseInt(full.slice(0, 2), 16), parseInt(full.slice(2, 4), 16), parseInt(full.slice(4, 6), 16)];
+  };
+  const [r1, g1, b1] = parse(color);
+  const [r2, g2, b2] = parse(target);
+  const mix = (a: number, b: number) => Math.round(a + (b - a) * ratio).toString(16).padStart(2, '0');
+  return `#${mix(r1, r2)}${mix(g1, g2)}${mix(b1, b2)}`;
+}
+
+/**
+ * 三餐能量占比的扇区配色：全部取自设计规范的状态色
+ * （绿=达标、红=摄入不足、橙=摄入过量、灰=未记录/不评估），
+ * 同色系内按「早浅、午中、晚深」区分扇区。
+ */
+function mealStatusColor(status: MealDistributionStatus, kind: MealKind, p: ChartPalette): string {
+  const base =
+    status === 'good' ? p.good : status === 'low' ? p.critical : status === 'high' ? p.orange : p.muted;
+  const ratio = kind === 'breakfast' ? 0.34 : kind === 'lunch' ? 0.15 : 0;
+  return ratio > 0 ? mixColor(base, p.surface, ratio) : base;
+}
+
+export interface MealDistributionPieProps {
+  meals: { breakfast: MealTotals; lunch: MealTotals; dinner: MealTotals };
+  theme: ThemeMode;
+  height?: number;
+}
+
+export function MealDistributionPie({ meals, theme, height = 248 }: MealDistributionPieProps) {
+  const p = chartPalette(theme);
+  const kinds: MealKind[] = ['breakfast', 'lunch', 'dinner'];
+  const total = kinds.reduce((s, k) => s + meals[k].calories, 0);
+  if (total <= 0) return null;
+
+  // 全天记录不足两餐时占比不具备评估意义，状态全部置灰
+  const evaluable = kinds.filter((k) => meals[k].calories > 0).length >= 2;
+  const pcts = pct100(kinds.map((k) => meals[k].calories));
+  const pctByKind = Object.fromEntries(kinds.map((k, i) => [k, pcts[i]])) as Record<MealKind, number>;
+  const status = mealDistributionStatus(pctByKind, evaluable);
+
+  const verdictFor = (k: MealKind): string => {
+    if (meals[k].calories === 0) return '未记录该餐';
+    if (!evaluable) return '仅记录一餐，暂不评估';
+    const s = status[k];
+    if (s === 'good') return '✔ 达标，处于健康区间';
+    if (s === 'low') return '⚠ 摄入不足，低于健康区间下限';
+    return '⚠ 摄入过量，高于健康区间上限';
+  };
+  // 图例用的简短结论：让用户一眼看出哪餐达标/不足/过量，不再只靠颜色脑补
+  const verdictShortFor = (k: MealKind): string => {
+    if (meals[k].calories === 0) return '未记录';
+    if (!evaluable) return '不评估';
+    const s = status[k];
+    return s === 'good' ? '达标' : s === 'low' ? '不足' : '过量';
+  };
+
+  const data = kinds.map((k) => {
+    const t = meals[k];
+    const r = MEAL_DISTRIBUTION_RANGES[k];
+    return {
+      name: MEAL_LABELS[k],
+      value: t.calories,
+      pct: pctByKind[k],
+      range: `${r.low}–${r.high}%`,
+      verdict: verdictFor(k),
+      protein: t.protein,
+      fat: t.fat,
+      carbs: t.carbs,
+      itemStyle: { color: mealStatusColor(status[k], k, p) },
+      label: t.calories > 0 ? undefined : { show: false },
+    };
+  });
+
+  const option: echarts.EChartsCoreOption = {
+    animationDuration: 500,
+    tooltip: {
+      trigger: 'item',
+      backgroundColor: p.surface,
+      borderColor: p.grid,
+      borderWidth: 1,
+      padding: [10, 13],
+      textStyle: { color: p.ink, fontSize: 12 },
+      formatter: (params: any) => {
+        const d = params.data;
+        return [
+          `<div style="font-weight:600;margin-bottom:4px">${d.name} · 占比 ${d.pct}%</div>`,
+          `<div style="display:flex;justify-content:space-between;gap:18px;line-height:1.8"><span style="color:${p.secondary}">热量</span><b>${d.value} kcal</b></div>`,
+          `<div style="line-height:1.7;color:${p.secondary}">蛋白 ${d.protein}g · 脂肪 ${d.fat}g · 碳水 ${d.carbs}g</div>`,
+          `<div style="display:flex;justify-content:space-between;gap:18px;line-height:1.8"><span style="color:${p.secondary}">参考区间</span><b>${d.range}</b></div>`,
+          `<div style="margin-top:4px;padding-top:6px;border-top:1px solid ${p.grid};font-weight:600">${d.verdict}</div>`,
+        ].join('');
+      },
+    },
+    legend: {
+      bottom: 0,
+      icon: 'circle',
+      itemWidth: 9,
+      itemHeight: 9,
+      itemGap: 16,
+      textStyle: { color: p.secondary, fontSize: 11 },
+      formatter: (name: string) => {
+        const k = kinds.find((x) => MEAL_LABELS[x] === name);
+        if (!k) return name;
+        return meals[k].calories > 0
+          ? `${name} ${pctByKind[k]}% · ${verdictShortFor(k)}`
+          : `${name} 未记录`;
+      },
+    },
+    series: [
+      {
+        type: 'pie',
+        center: ['50%', '42%'],
+        radius: '62%',
+        percentPrecision: 0,
+        avoidLabelOverlap: true,
+        itemStyle: { borderColor: p.surface, borderWidth: 2 },
+        label: {
+          color: p.secondary,
+          fontSize: 11,
+          lineHeight: 15,
+          formatter: (q: any) => (Number(q.data.value) > 0 ? `${q.name} ${q.data.pct}%` : ''),
+        },
+        labelLine: { length: 12, length2: 8, lineStyle: { color: p.muted } },
+        emphasis: { scale: true, scaleSize: 5, label: { fontWeight: 600 } },
+        data,
+      },
+    ],
+  };
+  return <EChart option={option} height={height} label="三餐能量占比饼图" />;
+}
+
+/* ---------------- Per-meal macro share ---------------- */
+
+export type MacroChartForm = 'pie' | 'bar';
+
+export interface MealMacroChartProps {
+  kind: MealKind;
+  totals: MealTotals;
+  theme: ThemeMode;
+  form: MacroChartForm;
+  height?: number;
+}
+
+const MACRO_KEYS = ['carbs', 'protein', 'fat'] as const;
+type MacroKey = (typeof MACRO_KEYS)[number];
+const MACRO_NAMES: Record<MacroKey, string> = { carbs: '碳水', protein: '蛋白', fat: '脂肪' };
+/** 供能系数：蛋白、碳水 4kcal/g，脂肪 9kcal/g */
+const MACRO_KCAL_PER_G: Record<MacroKey, number> = { carbs: 4, protein: 4, fat: 9 };
+
+/**
+ * 单餐的宏量营养素占比图（嵌入三餐卡片内），饼图/柱状图两种形式可切换。
+ * 占比由 macroShare 计算，三项合计恒为 100%。
+ */
+export function MealMacroChart({ kind, totals, theme, form, height = 150 }: MealMacroChartProps) {
+  if (totals.calories === 0) return null;
+
+  const p = chartPalette(theme);
+  // 与页面「宏量营养素占比」条保持同一套配色：蛋白蓝、脂肪橙、碳水青
+  const colorOf: Record<MacroKey, string> = { carbs: p.aqua, protein: p.blue, fat: p.orange };
+  // 饼图的外置图例需要一点额外的纵向空间
+  const chartHeight = form === 'pie' ? Math.max(height, 196) : height;
+
+  const share = macroShare(totals);
+  const gramOf = (k: MacroKey): number =>
+    k === 'carbs' ? totals.carbs : k === 'protein' ? totals.protein : totals.fat;
+
+  const data = MACRO_KEYS.map((k) => {
+    const grams = gramOf(k);
+    return {
+      name: MACRO_NAMES[k],
+      value: share[k],
+      grams,
+      kcal: Math.round(grams * MACRO_KCAL_PER_G[k]),
+      kcalPerG: MACRO_KCAL_PER_G[k],
+      itemStyle: { color: colorOf[k] },
+    };
+  });
+
+  const tooltip = {
+    trigger: 'item' as const,
+    backgroundColor: p.surface,
+    borderColor: p.grid,
+    borderWidth: 1,
+    padding: [9, 12] as [number, number],
+    textStyle: { color: p.ink, fontSize: 12 },
+    formatter: (params: any) => {
+      const d = params.data;
+      return [
+        `<div style="font-weight:600;margin-bottom:4px">${MEAL_LABELS[kind]} · ${d.name} ${d.value}%</div>`,
+        `<div style="line-height:1.8"><span style="color:${p.secondary}">提供热量</span> <b>${d.kcal} kcal</b></div>`,
+        `<div style="line-height:1.6;color:${p.secondary}">${d.grams} g × ${d.kcalPerG} kcal/g</div>`,
+      ].join('');
+    },
+  };
+
+  const option: echarts.EChartsCoreOption =
+    form === 'pie'
+      ? {
+          animationDuration: 450,
+          tooltip,
+          legend: {
+            bottom: 0,
+            icon: 'circle',
+            itemWidth: 8,
+            itemHeight: 8,
+            itemGap: 10,
+            textStyle: { color: p.secondary, fontSize: 11 },
+            formatter: (name: string) => {
+              const hit = data.find((d) => d.name === name);
+              return hit ? `${name} ${hit.value}%` : name;
+            },
+          },
+          series: [
+            {
+              type: 'pie',
+              center: ['50%', '43%'],
+              radius: ['0%', '56%'],
+              itemStyle: { borderColor: p.surface, borderWidth: 2 },
+              // 卡片较窄时外置标签会被挤压截断，改为扇区内只标百分比，类别名与占比由图例承载
+              label: {
+                position: 'inside',
+                color: '#fff',
+                fontSize: 11,
+                fontWeight: 600,
+                formatter: (q: any) => (Number(q.data.value) >= 8 ? `${q.data.value}%` : ''),
+              },
+              labelLine: { show: false },
+              emphasis: { scale: true, scaleSize: 4 },
+              data,
+            },
+          ],
+        }
+      : {
+          animationDuration: 450,
+          tooltip,
+          grid: { left: 2, right: 8, top: 28, bottom: 2, containLabel: true },
+          xAxis: {
+            type: 'category',
+            data: MACRO_KEYS.map((k) => MACRO_NAMES[k]),
+            axisTick: { show: false },
+            axisLine: { lineStyle: { color: p.grid } },
+            axisLabel: { color: p.secondary, fontSize: 11 },
+          },
+          yAxis: {
+            type: 'value',
+            max: 100,
+            splitNumber: 2,
+            axisLabel: { color: p.muted, fontSize: 10, formatter: '{value}%' },
+            splitLine: { lineStyle: { color: p.grid } },
+          },
+          series: [
+            {
+              type: 'bar',
+              barWidth: '46%',
+              itemStyle: { borderRadius: [4, 4, 0, 0] },
+              label: {
+                show: true,
+                position: 'top',
+                formatter: '{c}%',
+                color: p.ink,
+                fontSize: 11,
+                fontWeight: 600,
+              },
+              data,
+            },
+          ],
+        };
+
+  return <EChart option={option} height={chartHeight} label={`${MEAL_LABELS[kind]}宏量营养素占比`} />;
 }
 
 /* ---------------- Trend chart ---------------- */

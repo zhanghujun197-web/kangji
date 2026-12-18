@@ -1160,6 +1160,12 @@ a {
   gap: 14px;
 }
 
+/* 紧凑三列：字段较多的资料表单用，减少纵向占用 */
+.form-grid.cols-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 14px;
+}
+
 .form-grid .full {
   grid-column: 1 / -1;
 }
@@ -1502,6 +1508,151 @@ a {
   color: var(--brand);
   flex: 0 0 auto;
   margin-top: 1px;
+}
+
+/* ---------------- 风险关联图谱（领域 → 因素 → 建议） ---------------- */
+
+.risk-map {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.risk-group {
+  position: relative;
+  display: grid;
+  grid-template-columns: 156px minmax(0, 1fr);
+  column-gap: 34px;
+}
+
+/* 领域节点 → 主干 */
+.risk-group::before {
+  content: "";
+  position: absolute;
+  left: 156px;
+  top: 26px;
+  width: 34px;
+  height: 2px;
+  background: var(--line-strong);
+}
+
+.risk-domain {
+  align-self: start;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+  padding: 9px 11px;
+}
+
+.risk-domain-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.risk-domain-meta {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.risk-domain-bar {
+  height: 5px;
+  margin-top: 8px;
+  border-radius: 99px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+
+.risk-domain-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--chart-orange);
+}
+
+.risk-domain-bar i.bad {
+  background: var(--critical);
+}
+
+.risk-domain-bar i.warn {
+  background: var(--warning);
+}
+
+.risk-domain-bar i.good {
+  background: var(--good);
+}
+
+/* 主干与分支连线 */
+.risk-branch {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-left: 26px;
+  border-left: 2px solid var(--line);
+}
+
+.risk-branch-row {
+  position: relative;
+}
+
+.risk-branch-row::before {
+  content: "";
+  position: absolute;
+  left: -26px;
+  top: 26px;
+  width: 26px;
+  height: 2px;
+  background: var(--line-strong);
+}
+
+.risk-branch-row::after {
+  content: "";
+  position: absolute;
+  left: -10px;
+  top: 21px;
+  border: 5px solid transparent;
+  border-left-color: var(--line-strong);
+}
+
+/* 建议标题前的箭头 */
+.advice-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 650;
+  color: var(--ink-2);
+  margin-bottom: 7px;
+}
+
+.advice-arrow {
+  color: var(--brand);
+  font-size: 13px;
+  line-height: 1;
+}
+
+/* 卡片单独占满整行（保护因素位于图谱下方） */
+.grid-2-equal > :only-child {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 900px) {
+  .risk-group {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 10px;
+  }
+  .risk-group::before {
+    display: none;
+  }
+  .risk-branch {
+    border-left: 0;
+    padding-left: 0;
+  }
+  .risk-branch-row::before,
+  .risk-branch-row::after {
+    display: none;
+  }
 }
 
 /* ---------------- Tables ---------------- */
@@ -2431,6 +2582,9 @@ a {
 /* ---------------- Responsive ---------------- */
 
 @media (max-width: 1080px) {
+  .form-grid.cols-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .grid-2,
   .grid-2-equal {
     grid-template-columns: 1fr;
@@ -2632,6 +2786,9 @@ a {
     grid-template-columns: 1fr;
   }
   .form-grid {
+    grid-template-columns: 1fr;
+  }
+  .form-grid.cols-3 {
     grid-template-columns: 1fr;
   }
   .grid-3 {
@@ -3746,8 +3903,8 @@ a {
 .avatar-picker {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 12px 14px;
+  gap: 10px;
+  padding: 8px 12px;
   border: 1px solid var(--line);
   border-radius: var(--radius, 14px);
   background: var(--surface-2);
@@ -3761,8 +3918,8 @@ a {
 }
 
 .avatar-choice {
-  width: 38px;
-  height: 38px;
+  width: 32px;
+  height: 32px;
   padding: 0;
   border-radius: 50%;
   border: 2px solid transparent;
@@ -3882,12 +4039,6 @@ a {
 /* ---------------- 饮食记录页 ---------------- */
 
 /* 三餐热量柱 */
-.meal-bars {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-}
-
 .meal-bar {
   display: flex;
   flex-direction: column;
@@ -3948,14 +4099,54 @@ a {
   background: linear-gradient(180deg, var(--accent), var(--brand));
 }
 
-.meal-bar-cal {
-  font-size: 13px;
-  font-weight: 700;
-}
-
 .meal-bar-macros {
   text-align: center;
   line-height: 1.4;
+}
+
+/* 三餐卡片：热量柱 + 该餐宏量营养素占比图 */
+.meal-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.meal-card {
+  align-items: stretch;
+  text-align: left;
+  padding: 11px 10px 9px;
+  gap: 6px;
+}
+
+.meal-card .meal-bar-track {
+  height: 34px;
+}
+
+.meal-card .meal-bar-macros {
+  text-align: left;
+}
+
+.meal-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.meal-card-cal {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.meal-card.current .meal-card-cal {
+  color: var(--brand-ink);
+}
+
+.meal-macro-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 /* 宏量占比条 + 健康度标记 */
@@ -4000,13 +4191,13 @@ a {
 }
 
 .macro-chip.warn,
-.macro-chip.low,
 .macro-chip.high {
   background: var(--warning-soft);
   color: var(--warning);
 }
 
-.macro-chip.bad {
+.macro-chip.bad,
+.macro-chip.low {
   background: var(--critical-soft);
   color: var(--critical);
 }
@@ -4202,6 +4393,19 @@ a {
   flex: 0 0 auto;
 }
 
+/* 已选食物的每份重量标签 */
+.food-weight-text {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 1px 7px;
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
 .food-selected-nutrient {
   font-size: 11.5px;
   color: var(--muted);
@@ -4219,6 +4423,45 @@ a {
   min-width: 34px;
   text-align: center;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 已选食物每项的大字热量（行内右侧） */
+.food-row-kcal {
+  flex: 0 0 auto;
+  text-align: right;
+  line-height: 1;
+  white-space: nowrap;
+}
+.food-row-kcal b {
+  font-size: 20px;
+  font-weight: 750;
+  color: var(--brand);
+  font-variant-numeric: tabular-nums;
+}
+.food-row-kcal span {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* 已选食物列表底部的总热量 */
+.food-selected-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 6px;
+  padding-top: 10px;
+  margin-top: 4px;
+  border-top: 1px dashed var(--line);
+}
+.food-selected-total span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.food-selected-total b {
+  font-size: 22px;
+  font-weight: 750;
+  color: var(--brand);
   font-variant-numeric: tabular-nums;
 }
 
@@ -4393,12 +4636,16 @@ a {
     grid-template-columns: 1fr;
   }
 
-  .meal-bars {
-    gap: 7px;
-  }
-
   .meal-bar-track {
     height: 42px;
+  }
+
+  .meal-card .meal-bar-track {
+    height: 30px;
+  }
+
+  .meal-cards {
+    grid-template-columns: 1fr;
   }
 
   .food-grid {

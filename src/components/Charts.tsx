@@ -7,6 +7,8 @@ import { lazy, Suspense } from 'react';
 import type { DimensionScore, ThemeMode } from '../types';
 import type {
   DimensionRadarProps,
+  MealDistributionPieProps,
+  MealMacroChartProps,
   MiniBarsProps,
   MiniLineProps,
   TrendChartProps,
@@ -88,6 +90,12 @@ const LazyMiniLine = lazy(() =>
 const LazyMiniBars = lazy(() =>
   import('./ChartsEcharts').then((m) => ({ default: m.MiniBars })),
 );
+const LazyMealDistributionPie = lazy(() =>
+  import('./ChartsEcharts').then((m) => ({ default: m.MealDistributionPie })),
+);
+const LazyMealMacroChart = lazy(() =>
+  import('./ChartsEcharts').then((m) => ({ default: m.MealMacroChart })),
+);
 
 function ChartFallback({ height }: { height: number }) {
   return <div className="chart" style={{ height }} aria-hidden="true" />;
@@ -121,6 +129,22 @@ export function MiniBars(props: MiniBarsProps) {
   return (
     <Suspense fallback={<ChartFallback height={props.height ?? 180} />}>
       <LazyMiniBars {...props} />
+    </Suspense>
+  );
+}
+
+export function MealDistributionPie(props: MealDistributionPieProps) {
+  return (
+    <Suspense fallback={<ChartFallback height={props.height ?? 248} />}>
+      <LazyMealDistributionPie {...props} />
+    </Suspense>
+  );
+}
+
+export function MealMacroChart(props: MealMacroChartProps) {
+  return (
+    <Suspense fallback={<ChartFallback height={props.form === 'pie' ? 196 : (props.height ?? 150)} />}>
+      <LazyMealMacroChart {...props} />
     </Suspense>
   );
 }

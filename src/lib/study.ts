@@ -377,9 +377,21 @@ export function toStudyInfo(parsed: ParsedStudy): StudyInfo {
 }
 
 export function reportStudyType(study: StudyInfo): ExamReport['type'] {
-  if (study.modality === '内镜') return '内镜';
-  if (study.modality === '其他') return '其他';
-  return '影像';
+  switch (study.modality) {
+    case '内镜':
+      return '内镜';
+    case 'CT':
+      return 'CT';
+    case 'MRI':
+      return 'MRI';
+    case '心电图':
+      return '心电图';
+    case '其他':
+      return '其他';
+    default:
+      // X 线既可能是胸片也可能是四肢/脊柱，无法从模态判断，保留通用「影像」
+      return '影像';
+  }
 }
 
 export function isStudyReport(report: ExamReport): boolean {
